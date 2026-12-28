@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My DSA Journey</title>
+<meta name="claude:search" content="A DSA study tracker with a topic-wise lecture checklist, progress bar, goal date calculator, daily plan and timetable, and YouTube and LeetCode links.">
+<style>
+:root{--bg:#eef1f8;--card:#fff;--ink:#1b2150;--mut:#5b6286;--line:#d3d8ea;--acc:#4338ca;--on:#fff;--ok:#0f766e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12152b;--card:#1b1f3d;--ink:#e8eaf8;--mut:#a3a9cc;--line:#333a66;--acc:#a5b4fc;--on:#12152b;--ok:#5eead4;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#12152b;--card:#1b1f3d;--ink:#e8eaf8;--mut:#a3a9cc;--line:#333a66;--acc:#a5b4fc;--on:#12152b;--ok:#5eead4;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1{margin:8px 0;font-size:2rem}h2{font-size:1.15rem;margin:0 0 8px}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+input,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}textarea{width:100%;min-height:70px}
+.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
+progress{width:100%;height:14px;accent-color:var(--ok)}
+summary{cursor:pointer;font-weight:700}summary small,.mut{color:var(--mut);font-weight:400}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--line)}
+.row label{flex:1;min-width:190px}.done label,.done span{text-decoration:line-through;color:var(--mut)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--ok)}
+a{color:var(--acc)}.row button{padding:2px 8px}.on{background:var(--acc);color:var(--on)}
+</style>
+</head>
+<body>
+<div id="auth" style="max-width:380px;margin:40px auto;padding:16px">
+<h1>My DSA Journey</h1>
+<form id="af"><section>
+<h2 id="ah">Log in</h2>
+<p><input id="nm" placeholder="Your name" aria-label="Your name" style="width:100%" hidden></p>
+<p><input id="em" type="email" placeholder="Email" aria-label="Email" autocomplete="email" style="width:100%"></p>
+<p><input id="pw" type="password" placeholder="Password (8+ characters)" aria-label="Password" style="width:100%"></p>
+<p><input id="otp" inputmode="numeric" placeholder="Code from your email" aria-label="Email code" style="width:100%" hidden></p>
+<p><button class="go" id="ab">Log in</button></p>
+<p id="am" role="status"></p>
+<p><button type="button" data-m="login">Log in</button> <button type="button" data-m="signup">Sign up</button> <button type="button" data-m="forgot">Forgot password</button></p>
+<p class="mut">We store your email and study progress only to run this tracker. The site owner can see them in the database, but not your password.</p>
+</section></form></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<main>
+<h1>My DSA Journey</h1>
+<section>
+<h2 id="stat"></h2><progress id="bar" max="100" aria-label="Overall progress"></progress>
+<div id="streak" class="mut"></div>
+</section>
+<section>
+<h2>My goal</h2>
+<label>Finish everything by <input type="date" id="goal"></label>
+<p id="pace"></p>
+</section>
+<section>
+<h2>Today</h2>
+<div id="today"></div>
+<p class="mut">Tap “+ Today” on any lecture to add it here.</p>
+<textarea id="notes" aria-label="Today's plan" placeholder="My plan for today"></textarea>
+<h2>My timetable</h2>
+<div id="times"></div><p id="hours"></p>
+<p>From <input type="time" id="tt" aria-label="Start time"> to <input type="time" id="te" aria-label="End time"> <input id="tx" placeholder="Study linked list" aria-label="Activity"> <label><input type="checkbox" id="ts" checked> Study time</label> <button class="go" id="addT">Add to timetable</button></p>
+</section>
+<p><input id="q" type="search" placeholder="Search lectures" aria-label="Search lectures"> <label><input type="checkbox" id="pend"> Pending only</label> <label><input type="checkbox" id="rev"> Revision only</label></p>
+<div id="list"></div>
+<section>
+<h2>History</h2>
+<p><label>Show date <input type="date" id="hd"></label></p>
+<div id="history"></div>
+</section>
+<section>
+<h2>Backup</h2>
+<p class="mut">Progress is saved to your account. You can also keep a text backup.</p>
+<textarea id="bk" aria-label="Backup text"></textarea>
+<button id="exp">Create backup</button> <button id="imp">Restore from this text</button> <span id="msg" role="status"></span>
+</section>
+</main>
+<script>
+const DATA=`C++ Basics
+1|Flowchart, pseudocode and installation
+2|Variables, data types and operators
+3|Conditional statements and loops
+4|Patterns
+5|Functions
+6|Binary number system
+7|Bitwise operators and data type modifiers
+#Arrays and Vectors
+8|Arrays, part 1
+9|Vectors
+10|Kadane's algorithm|maximum-subarray
+11|Majority element and pair sum|majority-element
+12|Time and space complexity
+13|Buy and sell stock, Pow(x, n)|best-time-to-buy-and-sell-stock,powx-n
+14|Container with most water|container-with-most-water
+15|Product of array except self|product-of-array-except-self
+16|Pointers
+#Binary Search
+17|Binary search|binary-search
+18|Search in rotated sorted array|search-in-rotated-sorted-array
+19|Peak index in mountain array|peak-index-in-a-mountain-array
+20|Single element in sorted array|single-element-in-a-sorted-array
+21|Book allocation
+22|Painter's partition
+23|Aggressive cows
+#Sorting and STL
+24|Bubble, selection and insertion sort
+25|Sort 0s, 1s and 2s|sort-colors
+26|Merge sorted arrays, next permutation|merge-sorted-array,next-permutation
+27|C++ STL one shot
+#Strings and Maths
+29|Strings and character arrays
+30|Valid palindrome, remove all occurrences|valid-palindrome,remove-all-occurrences-of-a-substring
+31|Permutation in string|permutation-in-string
+32|Reverse words in a string|reverse-words-in-a-string
+33|String compression|string-compression
+34|Maths for DSA
+#2D Arrays and Hashing
+35|2D arrays
+36|Search a 2D matrix I and II|search-a-2d-matrix,search-a-2d-matrix-ii
+37|Spiral matrix|spiral-matrix
+38|Two sum, duplicate, missing values|two-sum,find-the-duplicate-number,find-missing-and-repeated-values
+39|3 sum|3sum
+40|4 sum|4sum
+41|Subarray sum equals K|subarray-sum-equals-k
+#Recursion and Backtracking
+42|Recursion basics
+43|Fibonacci, binary search, sorted check|fibonacci-number
+44|Subsets I and II|subsets,subsets-ii
+45|Permutations|permutations
+46|N-Queens|n-queens
+47|Sudoku solver|sudoku-solver
+48|Rat in a maze
+49|Combination sum|combination-sum
+50|Palindrome partitioning|palindrome-partitioning
+51|Merge sort|sort-an-array
+52|Quick sort|sort-an-array
+54|Count inversions
+55|Knight's tour|check-knight-tour-configuration
+#OOPs
+56|OOPs in C++ one shot
+#Linked List
+57|Introduction to linked list
+58|Reverse a linked list|reverse-linked-list
+59|Middle of a linked list|middle-of-the-linked-list
+60|Detect and remove cycle|linked-list-cycle-ii
+61|Merge two sorted lists|merge-two-sorted-lists
+62|Copy list with random pointer|copy-list-with-random-pointer
+63|Doubly linked list
+64|Circular linked list
+65|Flatten a doubly linked list|flatten-a-multilevel-doubly-linked-list
+66|Reverse nodes in K-group|reverse-nodes-in-k-group
+67|Swap nodes in pairs|swap-nodes-in-pairs
+78|LRU cache|lru-cache
+#Stack
+68|Introduction to stacks
+69|Valid parentheses|valid-parentheses
+70|Stock span|online-stock-span
+71|Next greater element|next-greater-element-i
+72|Previous smaller element
+73|Min stack|min-stack
+74|Largest rectangle in histogram|largest-rectangle-in-histogram
+75|Next greater element II|next-greater-element-ii
+76|Trapping rainwater|trapping-rain-water
+77|Celebrity problem
+#Queue
+79|Introduction to queue
+80|Circular queue|design-circular-queue
+81|Queue using stack, stack using queue|implement-queue-using-stacks,implement-stack-using-queues
+82|First unique character|first-unique-character-in-a-string
+83|Sliding window maximum|sliding-window-maximum
+84|Gas station|gas-station
+#Binary Trees
+85|Introduction and traversals|binary-tree-inorder-traversal
+86|Height and node count|maximum-depth-of-binary-tree
+87|Same tree, subtree of another tree|same-tree,subtree-of-another-tree
+88|Diameter|diameter-of-binary-tree
+89|Top view
+90|Kth level
+91|Lowest common ancestor|lowest-common-ancestor-of-a-binary-tree
+92|Build tree from preorder and inorder|construct-binary-tree-from-preorder-and-inorder-traversal
+93|Transform to sum tree
+94|Binary tree paths|binary-tree-paths
+95|Maximum width|maximum-width-of-binary-tree
+96|Morris inorder traversal|binary-tree-inorder-traversal
+97|Flatten tree to linked list|flatten-binary-tree-to-linked-list
+#Binary Search Trees
+98|Introduction to BST|search-in-a-binary-search-tree
+99|Sorted array to balanced BST|convert-sorted-array-to-binary-search-tree
+100|Validate BST|validate-binary-search-tree
+101|Minimum distance between nodes|minimum-distance-between-bst-nodes
+102|Lowest common ancestor in BST|lowest-common-ancestor-of-a-binary-search-tree
+103|Kth smallest element|kth-smallest-element-in-a-bst
+104|Construct BST from preorder|construct-binary-search-tree-from-preorder-traversal
+105|Merge two BSTs
+106|Recover BST|recover-binary-search-tree
+107|Largest BST in a binary tree
+108|Populate next right pointers|populating-next-right-pointers-in-each-node
+109|BST iterator|binary-search-tree-iterator
+110|Inorder predecessor and successor
+#Graphs
+111|Introduction to graphs
+112|BFS
+113|DFS
+114|Cycle in undirected graph (DFS)
+115|Cycle in undirected graph (BFS)
+116|Number of islands|number-of-islands
+117|Rotting oranges|rotting-oranges
+118|Cycle in directed graph
+119|Topological sort (DFS)
+120|Course schedule II|course-schedule-ii
+121|Course schedule|course-schedule
+122|Flood fill|flood-fill
+123|Kahn's algorithm
+124|Dijkstra|network-delay-time
+125|Bellman-Ford
+127|Prim
+128|Disjoint set union
+129|Kruskal
+130|Number of provinces|number-of-provinces
+131|Min cost to connect all points|min-cost-to-connect-all-points
+132|Cheapest flights within K stops|cheapest-flights-within-k-stops
+133|Bridges (Tarjan)|critical-connections-in-a-network
+134|Articulation points
+135|Kosaraju
+136|Floyd-Warshall
+#Dynamic Programming and Greedy
+137|Introduction to DP
+138|Climbing stairs|climbing-stairs
+139|House robber|house-robber
+140|House robber II|house-robber-ii
+141|Frog jump
+142|Min cost climbing stairs|min-cost-climbing-stairs
+143|Fractional knapsack
+144|0/1 knapsack`;
+const topics=DATA.split('\n#').map(b=>{const[n,...r]=b.split('\n');return{n,l:r.map(x=>{const[i,t,s]=x.split('|');return{i,t,s:s?s.split(','):[]}})}});
+const all=topics.flatMap(t=>t.l),KEY='dsa-journey-v1',PL='PLfqMhTWNBTe137I_EPQd34TsgV6IO55pt';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=()=>new Date().toLocaleDateString('sv-SE');
+const blank={done:{},star:{},links:{},today:{},goal:'',hist:{},hrs:{},tday:'',notes:'',noteDay:'',times:[]};
+let S={...blank},open=new Set();
+try{S={...blank,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='Saving is blocked in this browser. Use Create backup.'}}
+function row(l,quick){
+const d=S.done[l.i],own=S.links[l.i];
+const yt=/^https:\/\//.test(own||'')?own:'https://www.youtube.com/results?search_query='+encodeURIComponent('Apna College DSA '+l.t);
+return `<div class="row ${d?'done':''}"><input type="checkbox" data-a="done" data-i="${l.i}" id="${quick?'t':'c'}${l.i}" ${d?'checked':''}><label for="${quick?'t':'c'}${l.i}">${l.i}. ${esc(l.t)}</label>
+<a href="${esc(yt)}" target="_blank" rel="noopener">Video</a>
+${l.s.map((s,k)=>`<a href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener">LeetCode${l.s.length>1?' '+(k+1):''}</a>`).join(' ')}
+${quick?`<button data-a="today" data-i="${l.i}">Remove</button>`:`<button data-a="star" data-i="${l.i}" class="${S.star[l.i]?'on':''}" aria-pressed="${!!S.star[l.i]}" title="Mark for revision">★</button><button data-a="link" data-i="${l.i}">Set video link</button><button data-a="today" data-i="${l.i}" class="${S.today[l.i]?'on':''}">+ Today</button>`}</div>`}
+function mins(t){if(!t.s||!t.t||!t.e)return 0;const m=x=>+x.slice(0,2)*60+ +x.slice(3);return(m(t.e)-m(t.t)+1440)%1440}
+const hm=n=>`${Math.floor(n/60)}h ${n%60}m`;
+function track(){const now=day();
+if(S.tday!==now){for(const i in S.today)if(S.done[i]&&S.done[i]<now)delete S.today[i];S.tday=now}
+const ids=Object.keys(S.today);ids.length?S.hist[now]=ids:delete S.hist[now];
+let p=0,d=0;for(const t of S.times){p+=mins(t);if(t.d===now)d+=mins(t)}
+p?S.hrs[now]={p,d}:delete S.hrs[now];
+$('hours').textContent=`Study hours today: ${hm(d)} done of ${hm(p)} planned.`}
+function showHistory(){const pick=$('hd').value;
+const dates=[...new Set([...Object.keys(S.hist),...Object.keys(S.hrs),...Object.values(S.done)])].sort().reverse().filter(x=>!pick||x===pick);
+$('history').innerHTML=dates.map(x=>{const a=S.hist[x]||[],c=a.filter(i=>S.done[i]===x).length,n=Object.values(S.done).filter(v=>v===x).length,h=S.hrs[x];
+return `<details ${pick?'open':''}><summary>${esc(x)} <small>${c} of ${a.length} planned done, ${n} completed in total${h?', studied '+hm(h.d)+' of '+hm(h.p):''}</small></summary>${a.map(i=>{const l=all.find(l=>l.i===i);return l?`<div>${S.done[i]===x?'✅':'⬜'} ${esc(l.i+'. '+l.t)}</div>`:''}).join('')}</details>`}).join('')||'<p>Nothing recorded yet.</p>'}
+function render(){
+track();showHistory();
+const n=all.filter(l=>S.done[l.i]).length,left=all.length-n,pc=Math.round(n/all.length*100);
+$('stat').textContent=`${n} of ${all.length} lectures done (${pc}%)`;$('bar').value=pc;
+const dates=new Set(Object.values(S.done));let d=new Date(),st=0;
+if(!dates.has(day()))d.setDate(d.getDate()-1);
+while(dates.has(d.toLocaleDateString('sv-SE'))){st++;d.setDate(d.getDate()-1)}
+const td=all.filter(l=>S.done[l.i]===day()).length;
+$('streak').textContent=`Streak: ${st} day${st==1?'':'s'}. Completed today: ${td}.`;
+$('goal').value=S.goal;
+let p='Pick a date to see your daily target.';
+if(!left)p='All lectures complete. Well done!';
+else if(S.goal){const k=Math.round((Date.parse(S.goal)-Date.parse(day()))/864e5)+1;
+p=k<1?'That date has passed. Choose a new one.':`${left} lectures left in ${k} day${k==1?'':'s'}: about ${Math.ceil(left/k)} a day (${(left/k).toFixed(1)} on average).`}
+$('pace').textContent=p;
+$('today').innerHTML=all.filter(l=>S.today[l.i]).map(l=>row(l,true)).join('')||'<p>No lectures picked yet.</p>';
+$('times').innerHTML=S.times.map((t,k)=>`<div class="row ${t.d===day()?'done':''}"><input type="checkbox" data-a="tdone" data-i="${k}" aria-label="Done today" ${t.d===day()?'checked':''}><span>${esc(t.t)}${t.e?' to '+esc(t.e):''} ${esc(t.x)}${t.s?' (study)':''}</span><button data-a="tdel" data-i="${k}">Delete</button></div>`).join('');
+const q=$('q').value.toLowerCase(),pend=$('pend').checked,rev=$('rev').checked;
+$('list').innerHTML=topics.map((t,k)=>{const v=t.l.filter(l=>l.t.toLowerCase().includes(q)&&!(pend&&S.done[l.i])&&!(rev&&!S.star[l.i]));
+if(!v.length)return'';const c=t.l.filter(l=>S.done[l.i]).length;
+return `<details data-k="${k}" ${open.has(k)||q||rev?'open':''}><summary>${t.n} <small>${c}/${t.l.length}</small></summary><progress max="${t.l.length}" value="${c}"></progress>${v.map(l=>row(l)).join('')}</details>`}).join('')||'<p>No lectures match these filters.</p>';
+}
+document.addEventListener('click',e=>{
+const s=e.target.closest('summary');
+if(s){const d=s.parentNode,k=+d.dataset.k;d.open?open.delete(k):open.add(k);return}
+const b=e.target.closest('[data-a]');if(!b)return;const{a,i}=b.dataset;
+if(a==='done')b.checked?S.done[i]=day():delete S.done[i];
+if(a==='star'||a==='today')S[a][i]?delete S[a][i]:S[a][i]=1;
+if(a==='tdone')S.times[i].d=b.checked?day():'';
+if(a==='tdel')S.times.splice(i,1);
+if(a==='link'){let box=b.parentNode.querySelector('.ln');if(!box){box=document.createElement('input');box.className='ln';box.dataset.l=i;box.placeholder='Paste the YouTube link, then press Enter';box.style.width='100%';box.value=S.links[i]||'';b.parentNode.append(box);box.focus()}return}
+save();render()});
+document.addEventListener('change',e=>{const i=e.target.dataset.l;if(!i)return;const v=e.target.value.trim();v.startsWith('https://')?S.links[i]=v:delete S.links[i];save();render()});
+$('goal').onchange=e=>{S.goal=e.target.value;save();render()};
+$('notes').value=S.notes;$('notes').oninput=e=>{S.notes=e.target.value;save()};
+$('addT').onclick=()=>{if(!$('tx').value.trim())return;S.times.push({t:$('tt').value,e:$('te').value,s:$('ts').checked,x:$('tx').value.trim()});S.times.sort((a,b)=>a.t.localeCompare(b.t));$('tx').value=$('tt').value=$('te').value='';save();render()};
+$('hd').onchange=showHistory;
+$('q').oninput=$('pend').onchange=$('rev').onchange=render;
+$('exp').onclick=()=>{$('bk').value=JSON.stringify(S);$('bk').select();$('msg').textContent='Copy this text and keep it safe.'};
+$('imp').onclick=()=>{try{const o=JSON.parse($('bk').value);if(!o.done||!Array.isArray(o.times))throw 0;S={...blank,...o};save();$('notes').value=S.notes;render();$('msg').textContent='Restored.'}catch(e){$('msg').textContent='That is not a valid backup. Paste the full text.'}};
+render();
+</script>
+<script>
+// Paste your two values from Supabase here. Never use the secret / service_role key.
+document.querySelector('main').hidden=true;
+if(!window.supabase)document.getElementById('am').textContent='Could not load the login library. Check your internet and reload.';
+const SB_URL='https://rtyoofdndyqrpytiffcb.supabase.co', SB_KEY='sb_publishable_tTQKZyeCk_HLzUgY6Lzupw_56G-SUYr';
+if(!SB_URL.startsWith('https://'))document.getElementById('am').textContent='Setup needed: add your Supabase URL and key in index.html.';
+const sb=supabase.createClient(SB_URL.startsWith('https://')?SB_URL:'https://setup.invalid',SB_KEY);
+if(!SB_URL.startsWith('https://'))document.getElementById('ab').disabled=true;
+let mode='login',user=null,timer,dirty=false;
+const main=document.querySelector('main');main.hidden=true;
+const say=t=>$('am').textContent=t;
+function setMode(m){mode=m;
+const names={login:'Log in',signup:'Sign up',forgot:'Send reset code',verify:'Verify email',reset:'Set new password'};
+$('ah').textContent=$('ab').textContent=names[m];
+$('nm').hidden=m!=='signup';
+$('otp').hidden=!(m==='verify'||m==='reset');
+$('pw').hidden=m==='forgot'||m==='verify';say('')}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+const ok=r=>{if(r.error)throw r.error;return r.data};
+$('af').onsubmit=async e=>{e.preventDefault();
+const email=$('em').value.trim(),password=$('pw').value,token=$('otp').value.trim();
+if(mode==='signup'&&!$('nm').value.trim())return say('Enter your name.');
+if(!email)return say('Enter your email.');
+if(!$('pw').hidden&&password.length<8)return say('Password needs at least 8 characters.');
+$('ab').disabled=true;say('Please wait…');
+try{
+if(mode==='signup'){ok(await sb.auth.signUp({email,password,options:{data:{name:$('nm').value.trim()}}}));setMode('verify');say('Check your email for a code. Already registered? Use Log in.')}
+else if(mode==='verify'){ok(await sb.auth.verifyOtp({email,token,type:'email'}));await enter()}
+else if(mode==='forgot'){ok(await sb.auth.resetPasswordForEmail(email));setMode('reset');$('pw').value='';say('Enter the emailed code and a new password.')}
+else if(mode==='reset'){if(!user){user=ok(await sb.auth.verifyOtp({email,token,type:'recovery'})).user}ok(await sb.auth.updateUser({password}));await enter()}
+else{const r=await sb.auth.signInWithPassword({email,password});
+if(r.error&&/not confirmed/i.test(r.error.message)){ok(await sb.auth.resend({type:'signup',email}));setMode('verify');say('We sent you a new code.')}
+else{ok(r);await enter()}}
+}catch(err){say(err.message)}
+$('ab').disabled=false};
+const bar=document.createElement('p');
+bar.innerHTML='<span id="who" class="mut"></span> <span id="sync" role="status"></span> <button id="ren">Change name</button> <button id="out">Log out</button> <button id="del">Delete account</button>';
+main.prepend(bar);
+async function enter(){
+user=ok(await sb.auth.getUser()).user;
+const row=ok(await sb.from('progress').select('data').eq('user_id',user.id).maybeSingle());
+let old=null;try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S={...blank,done:{},star:{},links:{},today:{},times:[],hist:{},hrs:{},...(row?row.data:{})};
+if(!row&&old&&confirm('Progress from before is saved in this browser. Is it yours? Press OK to add it to this account.')){S={...S,...old};await push()}
+if(row||old)try{localStorage.removeItem(KEY)}catch(e){}
+$('notes').value=S.notes;$('who').textContent=user.email;greet();
+render();$('auth').hidden=true;main.hidden=false;save()}
+function greet(){const h=new Date().getHours(),n=user.user_metadata.name||'there';
+document.querySelector('main h1').textContent=`Good ${h<12?'morning':h<17?'afternoon':'evening'}, ${n}!`;document.title=n+"'s DSA Journey"}
+$('ren').onclick=async()=>{const n=(prompt('Your name')||'').trim();if(!n)return;const{data,error}=await sb.auth.updateUser({data:{name:n}});if(error)return alert(error.message);user=data.user;greet()};
+async function push(){
+$('sync').textContent='Saving…';
+const{error}=await sb.from('progress').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()});
+dirty=!!error;$('sync').textContent=error?'Not saved. Retrying…':'Saved';
+if(error){clearTimeout(timer);timer=setTimeout(push,5000)}}
+save=function(){if(!user||main.hidden)return;dirty=true;clearTimeout(timer);timer=setTimeout(push,800)};
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+$('out').onclick=async()=>{clearTimeout(timer);if(dirty)await push();if(dirty)return;await sb.auth.signOut();location.reload()};
+$('del').onclick=async()=>{if(!confirm('Delete your account and all progress permanently?'))return;clearTimeout(timer);
+const{error}=await sb.rpc('delete_me');if(error)return alert(error.message);dirty=false;await sb.auth.signOut({scope:'local'});location.reload()};
+sb.auth.getSession().then(({data})=>{if(data.session)enter().catch(e=>say('Could not load your progress. Reload to try again. '+e.message))});
+</script>
+</body>
+</html>
