@@ -24,6 +24,7 @@ summary{cursor:pointer;font-weight:700}summary small,.mut{color:var(--mut);font-
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--ok)}
 a{color:var(--acc)}.row button{padding:2px 8px}.on{background:var(--acc);color:var(--on)}
 </style>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#4338ca">
 </head>
 <body>
 <div id="auth" style="max-width:380px;margin:40px auto;padding:16px">
@@ -246,7 +247,7 @@ const yt=/^https:\/\//.test(own||'')?own:'https://www.youtube.com/results?search
 return `<div class="row ${d?'done':''}"><input type="checkbox" data-a="done" data-i="${l.i}" id="${quick?'t':'c'}${l.i}" ${d?'checked':''}><label for="${quick?'t':'c'}${l.i}">${l.i}. ${esc(l.t)}</label>
 <a href="${esc(yt)}" target="_blank" rel="noopener">Video</a>
 ${l.s.map((s,k)=>`<a href="https://leetcode.com/problems/${s}/" target="_blank" rel="noopener">LeetCode${l.s.length>1?' '+(k+1):''}</a>`).join(' ')}
-${quick?`<button data-a="today" data-i="${l.i}">Remove</button>`:`<button data-a="star" data-i="${l.i}" class="${S.star[l.i]?'on':''}" aria-pressed="${!!S.star[l.i]}" title="Mark for revision">★</button><button data-a="link" data-i="${l.i}">Set video link</button><button data-a="today" data-i="${l.i}" class="${S.today[l.i]?'on':''}">+ Today</button>`}</div>`}
+${quick?`<button data-a="today" data-i="${l.i}">Remove</button>`:`<button data-a="star" data-i="${l.i}" class="${S.star[l.i]?'on':''}" aria-pressed="${!!S.star[l.i]}" title="Mark for revision">★</button><button data-n="${l.i}">Notes ${(l.s.length?l.s:['L'+l.i]).map(k=>(S.qn||{})[k]?.d).filter(Boolean).join(', ')}</button><button data-a="link" data-i="${l.i}">Set video link</button><button data-a="today" data-i="${l.i}" class="${S.today[l.i]?'on':''}">+ Today</button>`}</div>`}
 function mins(t){if(!t.s||!t.t||!t.e)return 0;const m=x=>+x.slice(0,2)*60+ +x.slice(3);return(m(t.e)-m(t.t)+1440)%1440}
 const hm=n=>`${Math.floor(n/60)}h ${n%60}m`;
 function track(){const now=day();
@@ -363,5 +364,7 @@ $('del').onclick=async()=>{if(!confirm('Delete your account and all progress per
 const{error}=await sb.rpc('delete_me');if(error)return alert(error.message);dirty=false;await sb.auth.signOut({scope:'local'});location.reload()};
 sb.auth.getSession().then(({data})=>{if(data.session)enter().catch(e=>say('Could not load your progress. Reload to try again. '+e.message))});
 </script>
+<script src="solutions.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>
